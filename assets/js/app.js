@@ -342,7 +342,9 @@
     const grid = $("#grid"), filt = $("#filters");
     if (!grid) return;
     const lim = grid.dataset.cat, ids = grid.dataset.ids; // data-ids="a,b,c": muestra solo esas piezas, en ese orden
-    const list = ids ? ids.split(",").map(byId).filter(Boolean) : P.filter(p => !lim || p.categoria === lim);
+    // sin data-ids, las piezas siguen el orden de CATEGORIAS en catalogo.js (y dentro de cada una, el de PRODUCTOS)
+    const ordenCat = id => { const i = CATS.findIndex(c => c.id === id); return i < 0 ? 99 : i; };
+    const list = ids ? ids.split(",").map(byId).filter(Boolean) : P.filter(p => !lim || p.categoria === lim).sort((a, b) => ordenCat(a.categoria) - ordenCat(b.categoria));
     grid.innerHTML = list.map(card).join("");
     if (filt) {
       const cats = CATS.filter(c => list.some(p => p.categoria === c.id));
@@ -528,26 +530,61 @@
     }
   }
 
-  /* ---------------- Línea Raqueta: vitrina de trofeos ---------------- */
-  function mountLinea() {
-    $$("[data-linea]").forEach(root => {
-      const DEP = [
+  /* ---------------- Líneas de trofeos: vitrina (data-linea="raqueta" | "pro") ---------------- */
+  const HEX_MET = {
+    grupo: "conic-gradient(from 200deg,#f2f2f2 0 33%,#f0b83c 0 66%,#c8764a 0)",
+    oro: "linear-gradient(135deg,#f7d774,#c98a12 55%,#ffe7a0)",
+    plata: "linear-gradient(135deg,#f2f2f2,#8d9096 55%,#ffffff)",
+    bronce: "linear-gradient(135deg,#f0a77a,#9c4a22 55%,#ffc9a6)",
+  };
+  const LINEAS = {
+    raqueta: {
+      nombre: "Línea Raqueta", hud: "Render · Blender Cycles", stl: "stl-linea-raqueta",
+      DEP: [
         { id: "padel", nombre: "Pádel", rasgo: "Pala calada con perforaciones como la real, encajada entre dos alas metálicas." },
         { id: "tenis", nombre: "Tenis", rasgo: "Raqueta con encordado calado y garganta abierta en V." },
         { id: "squash", nombre: "Squash", rasgo: "Cabeza en gota con encordado calado, la silueta inconfundible del squash." },
-      ];
-      const MET = [
-        { id: "grupo", nombre: "Podio", op: 3, alto: "Set 1.º · 2.º · 3.º", hex: "conic-gradient(from 200deg,#f2f2f2 0 33%,#f0b83c 0 66%,#c8764a 0)" },
-        { id: "oro", nombre: "Oro", op: 0, alto: "Alto 200 mm · base 55 mm", hex: "linear-gradient(135deg,#f7d774,#c98a12 55%,#ffe7a0)" },
-        { id: "plata", nombre: "Plata", op: 1, alto: "Alto 193 mm · base 53 mm", hex: "linear-gradient(135deg,#f2f2f2,#8d9096 55%,#ffffff)" },
-        { id: "bronce", nombre: "Bronce", op: 2, alto: "Alto 185 mm · base 51 mm", hex: "linear-gradient(135deg,#f0a77a,#9c4a22 55%,#ffc9a6)" },
-      ];
+      ],
+      MET: [
+        { id: "grupo", nombre: "Podio", op: 3, alto: "Set 1.º · 2.º · 3.º" },
+        { id: "oro", nombre: "Oro", op: 0, alto: "Alto 200 mm · base 55 mm" },
+        { id: "plata", nombre: "Plata", op: 1, alto: "Alto 193 mm · base 53 mm" },
+        { id: "bronce", nombre: "Bronce", op: 2, alto: "Alto 185 mm · base 51 mm" },
+      ],
+      img: (dep, met) => `${BASE}img/trofeos/${dep.id}-${met.id}.webp`,
+      feat: [["4 piezas", "encajes calibrados, sin tornillos"], ["140°", "de giro en el tallo de 8 estrías"], ["PLA Silk", "reflejo metálico + negro profundo"], ["Tu torneo", "nombre y año grabados en la base"]],
+    },
+    pro: {
+      nombre: "Línea PRO", hud: "Render de estudio", stl: "stl-linea-pro", recorte: true,
+      DEP: [
+        { id: "futbol", nombre: "Fútbol", rasgo: "La pelota clásica flota sobre 6 cintas metálicas que se abren sin tocarla." },
+        { id: "basquetbol", nombre: "Básquetbol", rasgo: "Balón naranjo con sus canales, coronando la flama metálica." },
+        { id: "voleibol", nombre: "Vóleibol", rasgo: "Balón en blanco, amarillo y azul sobre la flama de cintas." },
+        { id: "rugby", nombre: "Rugby", rasgo: "Pelota ovalada blanca, lista para el kick sobre su tee de pateo." },
+        { id: "americano", nombre: "Americano", rasgo: "Balón café con cordones blancos apoyado en el tee metálico." },
+        { id: "beisbol", nombre: "Béisbol", rasgo: "Bate metálico y pelota con costuras rojas sobre el home plate." },
+        { id: "pingpong", nombre: "Ping pong", rasgo: "Dos paletas cruzadas, roja y negra, con la pelota en lo alto." },
+      ],
+      MET: [
+        { id: "grupo", nombre: "Podio", op: 3, alto: "Set 1.º · 2.º · 3.º", n: 4 },
+        { id: "oro", nombre: "Oro", op: 0, alto: "1.er lugar · el más alto", n: 1 },
+        { id: "plata", nombre: "Plata", op: 1, alto: "2.º lugar", n: 2 },
+        { id: "bronce", nombre: "Bronce", op: 2, alto: "3.er lugar", n: 3 },
+      ],
+      img: (dep, met) => `${BASE}img/p/copa-${dep.id}/${met.n}.webp`,
+      feat: [["7 deportes", "fútbol, básquet, vóley, rugby y más"], ["Pelota", "a color, como la real"], ["PLA Silk", "reflejo metálico + negro profundo"], ["Tu torneo", "nombre y año grabados en la base"]],
+    },
+  };
+  function mountLinea() {
+    $$("[data-linea]").forEach(root => {
+      const L = LINEAS[root.dataset.linea] || LINEAS.raqueta, DEP = L.DEP, MET = L.MET.map(x => ({ ...x, hex: HEX_MET[x.id] }));
+      root.classList.toggle("linea--pro", !!L.recorte);
       let d = 0, m = 1;
       root.innerHTML = `<div class="linea__grid">
         <div class="linea__stage">
           <div class="viewport__frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div class="linea__hud linea__hud--t" aria-hidden="true"><span>● Render · Blender Cycles</span><span data-l="dims"></span></div>
-          <div class="linea__hud linea__hud--b" aria-hidden="true"><span>Línea Raqueta · Diseño 3DS</span><span>Modelo <b data-l="sku"></b></span></div>
+          <div class="linea__hud linea__hud--t" aria-hidden="true"><span>● ${L.hud}</span><span data-l="dims"></span></div>
+          <div class="linea__hud linea__hud--b" aria-hidden="true"><span>${L.nombre} · Diseño 3DS</span><span>Modelo <b data-l="sku"></b></span></div>
         </div>
         <div class="linea__panel">
           <div class="linea__tabs" role="tablist" aria-label="Deporte">${DEP.map((x, i) => `<button role="tab" aria-selected="${i === d}" data-d="${i}">${x.nombre}</button>`).join("")}<i class="linea__ink"></i></div>
@@ -564,18 +601,13 @@
             <button class="btn btn--gold" data-l="add">Agregar al pedido ${I.plus}</button>
             <a class="btn btn--ghost" data-l="ficha" href="#">Ver ficha</a>
           </div>
-          <p class="linea__alt"><a href="#" data-cotizar="0">¿Otro deporte o con tu logo? Lo diseñamos →</a><a href="${BASE}producto.html?id=stl-linea-raqueta">Comprar el archivo STL →</a></p>
-          <ul class="linea__feat">
-            <li><b>4 piezas</b><span>encajes calibrados, sin tornillos</span></li>
-            <li><b>140°</b><span>de giro en el tallo de 8 estrías</span></li>
-            <li><b>PLA Silk</b><span>reflejo metálico + negro profundo</span></li>
-            <li><b>Tu torneo</b><span>nombre y año grabados en la base</span></li>
-          </ul>
+          <p class="linea__alt"><a href="#" data-cotizar="0">¿Otro deporte o con tu logo? Lo diseñamos →</a><a href="${BASE}producto.html?id=${L.stl}">Comprar el archivo STL →</a></p>
+          <ul class="linea__feat">${L.feat.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join("")}</ul>
         </div>
       </div>`;
       const stage = $(".linea__stage", root), q = k => $(`[data-l="${k}"]`, root);
       const tabs = $$("[data-d]", root), mets = $$("[data-m]", root), ink = $(".linea__ink", root);
-      const moverInk = () => { const t = tabs[d]; ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translateX(${t.offsetLeft}px)`; };
+      const moverInk = () => { const t = tabs[d]; ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop - 5}px)`; };
       function pintar(anim = true) {
         const dep = DEP[d], met = MET[m], prod = byId("copa-" + dep.id);
         tabs.forEach((t, i) => t.setAttribute("aria-selected", i === d));
@@ -595,9 +627,20 @@
         const img = new Image();
         img.className = "linea__img"; img.decoding = "async";
         img.alt = `Copa de ${dep.nombre.toLowerCase()} 3DS ${met.id === "grupo" ? "en oro, plata y bronce" : "en " + met.nombre.toLowerCase()}, render de estudio`;
-        img.src = `${BASE}img/trofeos/${dep.id}-${met.id}.webp`;
+        img.src = L.img(dep, met);
         const viejas = $$(".linea__img", stage);
         const entrar = () => {
+          if (L.recorte) {
+            // fotos transparentes: la anterior (y cualquier armado a medias) se va al instante, sin quedar detrás de la nueva
+            [...$$(".linea__img", stage), ...$$(".ens", stage)].forEach(v => {
+              v.style.pointerEvents = "none";
+              if (!anim || !v.animate) return v.remove();
+              v.animate([{ opacity: getComputedStyle(v).opacity }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }).finished.then(() => v.remove(), () => v.remove());
+            });
+            stage.insertBefore(img, $(".viewport__frame", stage));
+            if (anim) ensamble(img, { n: 6, abre: 0.04, dur: 640 });
+            return;
+          }
           stage.insertBefore(img, $(".viewport__frame", stage));
           if (anim) ensamble(img, { n: 6, abre: 0.04, dur: 640 }).then(() => viejas.forEach(v => v.remove()));
           else viejas.forEach(v => v.remove());
@@ -610,7 +653,7 @@
       addEventListener("resize", moverInk);
       pintar(false);
       // precarga liviana de las demás vistas cuando la sección se acerca
-      new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); DEP.forEach(x => MET.forEach(y => (new Image().src = `${BASE}img/trofeos/${x.id}-${y.id}.webp`))); } }, { rootMargin: "400px" }).observe(root);
+      new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); DEP.forEach(x => MET.forEach(y => (new Image().src = L.img(x, y)))); } }, { rootMargin: "400px" }).observe(root);
     });
   }
 
@@ -725,7 +768,163 @@
     if (n && window.PRODUCTOS) n.textContent = "· " + window.PRODUCTOS.filter(p => p.categoria !== "a-pedido").length + " piezas";
   }
 
+  /* portada: vitrina centrada de productos reales.
+     Cada producto muestra sus fotos (variantes) en su turno; luz de estudio por producto, brillo que barre la pieza. */
+  function mountVitrina() {
+    const root = $("[data-vitrina]"); if (!root) return;
+    const items = root.dataset.vitrina.split(",").map(byId).filter(p => p && p.fotos && p.fotos.length);
+    if (!items.length) return;
+    const frame = $(".hv__frame", root), stage = $(".hv__stage", root), nav = $(".hv__nav", root), info = $(".hv__info", root);
+    const q = k => $(`[data-hv="${k}"]`, root);
+    const T_FOTO = 1900, T_MIN = 3200;            // ms por foto · mínimo por producto
+    // color de la luz de estudio según el producto (p.luz en catalogo.js lo puede cambiar: "r, g, b")
+    const LUZ = { trofeos: "255, 200, 105", esculturas: "255, 232, 200", mapas: "205, 222, 255", tecnico: "220, 235, 255" };
+    const src = f => `${BASE}img/p/${f}.webp`;
+    root.style.setProperty("--hv-foto", T_FOTO + 1200 + "ms");
+    nav.innerHTML = items.map((p, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="${p.nombre}"><i></i></button>`).join("");
+    const bars = $$("button", nav);
+    let i = 0, j = 0, timer = 0, pausa = false, turno = 0;
+    const quieto2 = quieto.matches;
+
+    // fotos que se pueden mostrar en la vitrina: solo las con fondo transparente (se revisan las esquinas)
+    const fotosOk = new Map();
+    const transparente = f => new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const c = document.createElement("canvas"); c.width = c.height = 24;
+          const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 24);
+          const d = x.getImageData(0, 0, 24, 24).data;
+          res([0, 23, 552, 575].every(k => d[k * 4 + 3] < 16));
+        } catch { res(false); }
+      };
+      im.onerror = () => res(false);
+      im.src = src(f);
+    });
+    const fotosDe = p => {
+      if (!fotosOk.has(p.id)) fotosOk.set(p.id, Promise.all(p.fotos.map(transparente)).then(ok => { const l = p.fotos.filter((_, k) => ok[k]); return l.length ? l : [p.fotos[0]]; }));
+      return fotosOk.get(p.id);
+    };
+    let lista = [items[0].fotos[0]];             // fotos del producto actual
+    fotosDe(items[0]).then(l => { if (i === 0) lista = l; });
+
+    // variante de cada foto (opciones con foto: N, p. ej. Oro / Plata / Bronce / Podio) y su precio
+    function variante(p, f) {
+      const n = p.fotos.indexOf(f);
+      let out = null;
+      (p.opciones || []).forEach((o, oi) => o.valores.forEach((v, vi) => {
+        if (v.foto === n && n >= 0 && !out) { const sel = (p.opciones || []).map(() => 0); sel[oi] = vi; out = { txt: v.txt.split(" ")[0], precio: precio(p, sel) }; }
+      }));
+      return out;
+    }
+    function datos(p, f) {
+      q("name").textContent = p.nombre.split(" · ")[0];
+      const v = variante(p, f);
+      q("var").textContent = v ? v.txt : "";
+      if (p.cotizar) q("price").textContent = "A cotizar";
+      else if (v) q("price").textContent = clp(v.precio);
+      else {
+        const multi = (p.opciones || []).some(o => o.valores.some(x => x.precio != null || x.suma));
+        q("price").textContent = `${multi ? "desde " : ""}${clp(precioDesde(p))}`;
+      }
+      stage.href = `${BASE}producto.html?id=${p.id}`;
+      stage.setAttribute("aria-label", `Ver ${p.nombre}`);
+      frame.style.setProperty("--luz", p.luz || LUZ[p.categoria] || "255, 236, 205");
+    }
+    const reflejo = img => { const r = img.cloneNode(); r.className = "hv__ref"; r.alt = ""; r.removeAttribute("fetchpriority"); r.setAttribute("aria-hidden", "true"); return r; };
+    function brillo(url) {
+      const b = document.createElement("i"); b.className = "hv__brillo"; b.setAttribute("aria-hidden", "true");
+      b.style.setProperty("--m", `url("${url}")`);
+      return b;
+    }
+
+    // muestra una foto: "producto" = cambio de pieza (entra con luz); "variante" = misma pieza, otra foto (fundido)
+    function mostrar(p, f, tipo) {
+      const img = new Image();
+      img.className = "hv__img"; img.decoding = "async"; img.width = 1400; img.height = 1400;
+      img.alt = `${p.nombre}, impresa en 3D por 3DS`;
+      img.src = src(f);
+      const mio = ++turno; // si cambian rápido, solo entra la última pieza pedida
+      const entrar = () => {
+        if (mio !== turno) return;
+        const anim = !quieto2;
+        const viejos = $$(".hv__img:not(.is-out), .hv__ref:not(.is-out), .hv__brillo:not(.is-out)", stage);
+        viejos.forEach(v => { if (!anim) return v.remove(); v.classList.add("is-out"); setTimeout(() => v.remove(), 300); });
+        // cambio de producto: la pieza anterior sale primero y recién después entra la nueva (sin superponerse)
+        const espera = anim && tipo === "producto" && viejos.length ? 300 : 0;
+        setTimeout(() => { if (mio === turno) poner(anim); }, espera);
+      };
+      const poner = anim => {
+        $$(".hv__img.is-out, .hv__ref.is-out, .hv__brillo.is-out", stage).forEach(v => { if (tipo === "producto") v.remove(); });
+        const ref = reflejo(img), br = brillo(img.src);
+        stage.append(ref, img, br);
+        if (anim) {
+          img.classList.add(tipo === "producto" ? "is-in" : "fade", "vivo");
+          ref.classList.add(tipo === "producto" ? "is-in" : "fade");
+          br.classList.add("run");
+          if (tipo === "producto") { frame.classList.remove("flash"); void frame.offsetWidth; frame.classList.add("flash"); }
+        }
+        info.classList.remove("swap"); void info.offsetWidth; if (anim) info.classList.add("swap");
+        datos(p, f);
+      };
+      img.complete ? entrar() : (img.onload = entrar, img.onerror = entrar);
+    }
+    function barra(k, ms) {
+      bars.forEach((b, n) => { b.setAttribute("aria-selected", n === k); const ii = $("i", b); ii.style.animation = "none"; void ii.offsetWidth; ii.style.animation = ""; ii.style.animationDuration = n === k ? ms + "ms" : ""; });
+    }
+    const tiempoFoto = () => Math.max(T_FOTO, lista.length === 1 ? T_MIN : 0);
+    function ir(n) {
+      i = (n + items.length) % items.length; j = 0;
+      const p = items[i];
+      lista = [p.fotos[0]];
+      mostrar(p, lista[0], "producto");
+      fotosDe(p).then(l => { if (items[i] === p) { lista = l; barra(i, l.length > 1 ? l.length * T_FOTO : T_MIN); programar(); } });
+      barra(i, T_MIN);
+      programar();
+    }
+    function siguiente() {
+      if (j + 1 < lista.length) { j++; mostrar(items[i], lista[j], "variante"); programar(); }
+      else ir(i + 1);
+    }
+    function programar() { clearTimeout(timer); if (!pausa && !quieto2) timer = setTimeout(siguiente, tiempoFoto()); }
+
+    bars.forEach((b, k) => b.addEventListener("click", () => ir(k)));
+    $(".hv__arrow--prev", root).addEventListener("click", () => ir(i - 1));
+    $(".hv__arrow--next", root).addEventListener("click", () => ir(i + 1));
+    // teclado: flechas izquierda / derecha cuando el foco está en la vitrina
+    root.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { e.preventDefault(); ir(i - 1); } if (e.key === "ArrowRight") { e.preventDefault(); ir(i + 1); } });
+    // celular: deslizar la pieza para cambiar (y que el deslizamiento no abra la ficha)
+    let x0 = null, y0 = 0, deslizo = false;
+    stage.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; deslizo = false; });
+    stage.addEventListener("pointerup", e => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { deslizo = true; ir(i + (dx < 0 ? 1 : -1)); }
+    });
+    stage.addEventListener("click", e => { if (deslizo) { e.preventDefault(); deslizo = false; } });
+    stage.addEventListener("dragstart", e => e.preventDefault());
+    // pausa solo con el mouse sobre la pieza
+    frame.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { pausa = true; root.classList.add("pausa"); clearTimeout(timer); } });
+    frame.addEventListener("pointerleave", e => {
+      if (e.pointerType !== "mouse") return;
+      pausa = false; root.classList.remove("pausa");
+      barra(i, (lista.length - j) * T_FOTO || T_MIN); // la barra muestra lo que le queda a este producto
+      programar();
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else programar(); });
+
+    // la primera foto ya viene en el HTML (carga rápida): se le suma su reflejo, brillo y datos
+    const first = $(".hv__img", stage);
+    if (first) { stage.insertBefore(reflejo(first), first); const br = brillo(first.currentSrc || first.src); stage.appendChild(br); if (!quieto2) { first.classList.add("vivo"); br.classList.add("run"); } }
+    datos(items[0], items[0].fotos[0]);
+    barra(0, T_MIN);
+    fotosDe(items[0]).then(l => { if (i === 0 && j === 0) { lista = l; barra(0, l.length > 1 ? l.length * T_FOTO : T_MIN); programar(); } });
+    programar();
+    // precarga de las primeras fotos de los demás productos cuando el navegador está libre
+    (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => items.slice(1).forEach(p => fotosDe(p)));
+  }
   document.addEventListener("DOMContentLoaded", () => {
+    mountVitrina();
     mountHero();
     mountChrome();
     mountLinea();

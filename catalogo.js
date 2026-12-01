@@ -59,8 +59,8 @@ window.COLORES = {
 
 /* Categorías (el orden aquí es el orden en la tienda) */
 window.CATEGORIAS = [
-  { id: "trofeos", nombre: "Trofeos 3DS", bajada: "Línea Raqueta: pádel, tenis y squash" },
   { id: "esculturas", nombre: "Esculturas", bajada: "Maceteros y lapiceros de autor" },
+  { id: "trofeos", nombre: "Trofeos 3DS", bajada: "Línea PRO y Línea Raqueta: 10 deportes" },
   { id: "mapas", nombre: "Mapas en relieve", bajada: "Topografía real, impresa capa a capa" },
   { id: "tecnico", nombre: "Instrumental técnico", bajada: "Para terreno, laboratorio y aula" },
   { id: "a-pedido", nombre: "A pedido", bajada: "Trofeos, corporativo y diseño a medida" },
@@ -106,8 +106,77 @@ const SPECS_COPA = {
   Volumen: "Precios especiales desde 10 unidades",
 };
 
+/* Línea PRO (pelota): mismos precios que la Línea Raqueta. El orden de PUESTO_PRO importa (Oro, Plata, Bronce, Podio) */
+const PUESTO_PRO = {
+  nombre: "Puesto",
+  valores: [
+    { txt: "Oro · 1.er lugar", foto: 0 },
+    { txt: "Plata · 2.º lugar", precio: 27990, foto: 1 },
+    { txt: "Bronce · 3.er lugar", precio: 25990, foto: 2 },
+    { txt: "Podio completo 1.º · 2.º · 3.º", precio: 74990, foto: 3 },
+  ],
+};
+const specsPro = piezas => ({
+  Tamaño: "Oro el más alto; plata y bronce bajan como en un podio",
+  Piezas: piezas + ", con encajes calibrados",
+  Material: "PLA Silk metálico + PLA negro + pelota a color",
+  Volumen: "Precios especiales desde 10 unidades",
+});
+const copaPro = (id, nombre, resumen, descripcion, piezas, extra = {}) => ({
+  id: "copa-" + id, nombre: nombre + " · Línea PRO", categoria: "trofeos", precio: 29990,
+  fotos: [1, 2, 3, 4].map(n => `copa-${id}/${n}`), resumen, descripcion,
+  specs: specsPro(piezas), opciones: [PUESTO_PRO, TORNEO], ...extra,
+});
+
 window.PRODUCTOS = [
   /* --------------------------- TROFEOS 3DS --------------------------- */
+  /* Línea PRO (pelota) */
+  copaPro("futbol", "Copa Fútbol",
+    "Pelota clásica sobre una flama de cintas metálicas que se abren a su alrededor.",
+    "La pelota de fútbol, con sus pentágonos negros, flota sobre una flama de 6 cintas de PLA silk que se abren hacia arriba sin tocarla. Un anillo las amarra al centro y la base negra lleva una línea de acento metálica y el medallón con el puesto. Modelada desde cero en nuestro estudio para campeonatos, ligas, colegios y baby fútbol.",
+    "4 piezas", { destacado: true, etiqueta: "Nuevo" }),
+  copaPro("basquetbol", "Copa Básquetbol",
+    "Balón naranjo con sus canales negros sobre la flama metálica de la Línea PRO.",
+    "El balón de básquetbol, naranjo y con sus canales marcados, coronando una flama de 6 cintas de PLA silk que se abren sin tocarlo. Anillo al centro, base negra con línea de acento y medallón con el puesto. Ideal para ligas, torneos escolares y campeonatos de club.",
+    "4 piezas", { etiqueta: "Nuevo" }),
+  copaPro("voleibol", "Copa Vóleibol",
+    "Balón de vóleibol en blanco, amarillo y azul sobre la flama metálica.",
+    "Un balón de vóleibol con sus paneles en blanco, amarillo y azul sobre la flama de 6 cintas metálicas de la Línea PRO. Base negra con línea de acento y medallón con el puesto. Para torneos de playa, ligas y campeonatos escolares.",
+    "4 piezas", { etiqueta: "Nuevo" }),
+  copaPro("rugby", "Copa Rugby",
+    "Pelota ovalada blanca apoyada en un tee de pateo metálico.",
+    "La pelota de rugby, blanca y con sus costuras, descansa sobre un tee de pateo de PLA silk como si estuviera lista para el kick. Base negra amplia con línea de acento y medallón con el puesto. Una copa con carácter para clubes, seven y torneos universitarios.",
+    "5 piezas", { etiqueta: "Nuevo" }),
+  copaPro("americano", "Copa Fútbol Americano",
+    "Balón café con cordones blancos sobre un tee de pateo metálico.",
+    "El balón de fútbol americano, café y con sus cordones blancos, apoyado en un tee de pateo de PLA silk. Base negra con línea de acento y medallón con el puesto. Para ligas, flag football y torneos universitarios.",
+    "5 piezas", { etiqueta: "Nuevo" }),
+  copaPro("beisbol", "Copa Béisbol",
+    "Bate metálico y pelota con costuras rojas sobre un home plate.",
+    "Un bate de PLA silk y una pelota de béisbol con sus costuras rojas, montados sobre un home plate encima de la base negra con línea de acento y medallón con el puesto. Para ligas de béisbol y sóftbol, academias y torneos de club.",
+    "5 piezas", { etiqueta: "Nuevo" }),
+  copaPro("pingpong", "Copa Ping Pong",
+    "Dos paletas cruzadas, roja y negra, con la pelota en lo alto.",
+    "Dos paletas de tenis de mesa cruzadas, una roja y una negra con mango de madera, sostienen la pelota en lo alto sobre un zócalo metálico. Base negra con línea de acento y medallón con el puesto. Para clubes, colegios y torneos de empresa.",
+    "6 piezas", { etiqueta: "Nuevo" }),
+  {
+    id: "stl-linea-pro",
+    nombre: "Archivos STL · Línea PRO",
+    categoria: "trofeos",
+    precio: 12990,
+    etiqueta: "Archivo digital",
+    digital: true,
+    fotos: ["stl-pro/1", "stl-pro/2", "stl-pro/3", "stl-pro/4"],
+    resumen: "Los archivos de producción de la Línea PRO: 7 deportes, oro, plata y bronce.",
+    descripcion:
+      "Imprime la Línea PRO en tu propia impresora. Son los archivos de producción de 3DS, pensados para camas de 256 mm (Bambu Lab A1 y similares): holguras de 0,2 mm por lado, piezas orientadas para imprimir sin soportes y una guía de capa, colores y montaje. Fútbol, básquetbol y vóleibol vienen en versión multicolor (4 piezas) y 1 color (3 piezas); rugby, fútbol americano y béisbol en 5 piezas; ping pong en 6. Entrega digital por correo o WhatsApp.",
+    specs: { Formato: "STL en mm · Orca, Bambu, Prusa, Cura", Incluye: "Oro, plata y bronce + guía de impresión", Cama: "Desde 256 mm (Bambu Lab A1)", Entrega: "Digital, el mismo día hábil" },
+    opciones: [
+      { nombre: "Deporte", valores: [{ txt: "Fútbol" }, { txt: "Básquetbol" }, { txt: "Vóleibol" }, { txt: "Rugby" }, { txt: "Fútbol americano" }, { txt: "Béisbol" }, { txt: "Ping pong" }] },
+      { nombre: "Licencia", valores: [{ txt: "Personal · uso no comercial" }, { txt: "Comercial · clubes, ligas y talleres", suma: 37000 }] },
+    ],
+  },
+  /* Línea Raqueta */
   {
     id: "copa-padel",
     nombre: "Copa Pádel · Línea Raqueta",

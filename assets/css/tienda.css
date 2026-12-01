@@ -753,6 +753,20 @@ body::after {
 .linea__alt { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 22px 0 0; font-size: 14.5px; }
 .linea__alt a { color: var(--gold-2); border-bottom: 1px solid transparent; transition: border-color .3s; }
 .linea__alt a:hover { border-color: currentColor; }
+/* Línea PRO: 7 deportes en pestañas que pasan a varias filas, y fotos recortadas (fondo transparente) */
+.linea--pro .linea__tabs { display: flex; flex-wrap: wrap; border-radius: 28px; max-width: 560px; }
+.linea--pro .linea__tabs button { padding: 0 18px; }
+.linea--pro .linea__img { inset: 13% 10% 11%; width: 80%; height: 76%; object-fit: contain; filter: drop-shadow(0 30px 26px rgba(0,0,0,.6)); }
+.linea--pro .linea__stage::before { /* piso con líneas de capa, como en las tarjetas */
+  content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 36%; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 6px);
+  mask-image: linear-gradient(to top, #000 10%, transparent); -webkit-mask-image: linear-gradient(to top, #000 10%, transparent);
+  transform: perspective(400px) rotateX(55deg); transform-origin: bottom;
+}
+.linea__titulo { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.linea__titulo b { font-family: var(--f-serif); font-style: italic; font-weight: 400; font-size: clamp(26px, 2.6vw, 34px); color: var(--gold-2); letter-spacing: -.01em; }
+.linea__titulo span { font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.linea__titulo--sep { margin-top: clamp(56px, 8vw, 96px); }
 @media (max-width: 980px) {
   .linea__grid { grid-template-columns: 1fr; }
   .linea__hud { left: 20px; right: 20px; font-size: 9.5px; }
@@ -1200,3 +1214,130 @@ body::after {
 
 /* pieza libre → foto real: la pieza impresa se va ANTES de que entre la foto, y no vuelve al salir la foto */
 .viewport.is-out canvas, .viewport.is-out.is-render canvas { opacity: 0; transition: opacity .45s ease; }
+
+/* =====================================================================
+   PORTADA · VITRINA CENTRADA (minimal premium): la pieza al centro, el título abajo
+   ===================================================================== */
+.hero--vitrina { min-height: 100svh; padding: 92px 0 36px; align-items: stretch; }
+.hero--vitrina::before { background: none; }
+.hv { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; width: 100%; }
+.hv__show { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* --luz = color de la iluminación de la pieza (lo pone app.js según el producto) */
+.hv__frame { --luz: 255, 236, 205; position: relative; width: min(clamp(240px, calc(100svh - 400px), 660px), 88vw); aspect-ratio: 1; } /* crece con el alto disponible: todo cabe en la primera pantalla */
+.hv__stage { position: absolute; inset: 0; display: block; z-index: 2; touch-action: pan-y; }
+
+/* iluminación de estudio: haz desde arriba + charco de luz en el piso (cambian de tono suavemente) */
+.hv__luz { position: absolute; inset: -18% -40% -14%; z-index: 0; pointer-events: none; }
+.hv__luz::before { /* resplandor detrás de la pieza */
+  content: ""; position: absolute; left: 30%; right: 30%; top: 16%; bottom: 26%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--luz), .2), rgba(var(--luz), .06) 60%, transparent); filter: blur(10px);
+  transition: background 1.2s ease;
+}
+.hv__luz i { position: absolute; transition: background 1.2s ease, opacity .9s ease; }
+.hv__haz { /* cono de luz que baja sobre la pieza */
+  left: 0; right: 0; top: 0; bottom: 18%;
+  background: radial-gradient(30% 64% at 50% 18%, rgba(var(--luz), .34), rgba(var(--luz), .1) 42%, transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+.hv__piso { /* donde cae la luz, bajo la pieza */
+  left: 20%; right: 20%; bottom: 11%; height: 18%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--luz), .38), rgba(var(--luz), .09) 55%, transparent);
+  filter: blur(4px);
+}
+.hv__frame.flash .hv__luz i, .hv__frame.flash .hv__luz::before { animation: hvFlash 1.3s ease; }
+@keyframes hvFlash { 0% { opacity: .35; } 45% { opacity: 1.3; } 100% { opacity: 1; } }
+
+.hv__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;
+  /* contraluz que recorta la silueta + sombra de contacto */
+  filter: drop-shadow(0 0 34px rgba(var(--luz), .34)) drop-shadow(0 26px 22px rgba(0,0,0,.55)) brightness(1.06) contrast(1.04);
+  transition: transform .9s var(--ease-out); }
+/* acercamiento lento mientras la pieza está en pantalla */
+.hv__img.vivo { animation: hvKen var(--hv-foto, 2.6s) linear both; }
+.hv__img.is-in.vivo { animation: hvIn .9s var(--ease-out) both, hvKen var(--hv-foto, 2.6s) linear both; }
+@keyframes hvKen { from { scale: 1; } to { scale: 1.035; } }
+/* brillo de foco que barre la pieza, recortado a su silueta (máscara = la misma foto) */
+.hv__brillo { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+  -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.03) 44%, rgba(255,250,235,.16) 50%, rgba(255,255,255,.03) 56%, transparent 62%);
+  background-size: 300% 100%; background-position: 110% 0; mix-blend-mode: screen; }
+.hv__brillo.run { animation: hvBrillo 2.2s cubic-bezier(.4,0,.2,1) .35s both; }
+@keyframes hvBrillo { 0% { opacity: 0; background-position: 110% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -10% 0; } }
+.hv__var { color: var(--gold-2); }
+.hv__var:empty { display: none; }
+.hv__ref { /* reflejo en el piso */
+  position: absolute; left: 0; right: 0; top: 91%; height: 100%; z-index: 0; pointer-events: none; object-fit: contain;
+  transform: scaleY(-1); opacity: .22; filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 15%); mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 15%);
+}
+.hv__stage:hover .hv__img:not(.is-out) { transform: scale(1.025); }
+.hv__img.is-in { animation: hvIn .9s var(--ease-out) both; }
+.hv__ref.is-in { animation: hvInRef .9s var(--ease-out) both; }
+.hv__img.is-out, .hv__ref.is-out, .hv__brillo.is-out { animation: hvOut .28s ease-in forwards; }
+.hv__img.fade { animation: hvFade .7s ease both; }
+.hv__img.fade.vivo { animation: hvFade .7s ease both, hvKen var(--hv-foto, 2.6s) linear both; }
+.hv__ref.fade { animation: hvInRef .7s ease both; }
+@keyframes hvFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hvInRef { from { opacity: 0; } to { opacity: .22; } }
+
+/* flechas: discretas, a los lados de la pieza */
+.hv__arrow { position: absolute; top: 50%; z-index: 3; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--bone-2); background: rgba(12,12,13,.35); box-shadow: inset 0 0 0 1px var(--line-2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  cursor: pointer; transition: color .3s, background .3s, box-shadow .3s, transform .4s var(--ease-out); }
+.hv__arrow svg { width: 18px; height: 18px; }
+.hv__arrow--prev { left: -78px; }
+.hv__arrow--next { right: -78px; }
+.hv__arrow:hover { color: var(--ink); background: var(--bone); box-shadow: none; }
+.hv__arrow--prev:hover { transform: translateX(-3px); }
+.hv__arrow--next:hover { transform: translateX(3px); }
+@media (max-width: 760px) {
+  .hv__arrow { width: 40px; height: 40px; margin-top: -20px; }
+  .hv__arrow--prev { left: -6px; } .hv__arrow--next { right: -6px; }
+}
+@keyframes hvIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes hvOut { to { opacity: 0; } }
+.hv__info { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; min-height: 22px; font-size: 14px; color: var(--bone-2); letter-spacing: .01em; }
+.hv__info [data-hv="price"] { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hv__dash { width: 18px; height: 1px; background: var(--line-2); }
+.hv__info.swap > * { animation: hvIn .8s var(--ease-out) both; }
+.hv__nav { display: flex; gap: 10px; margin-top: 18px; }
+.hv__nav button { position: relative; width: 26px; height: 20px; padding: 0; background: none; cursor: pointer; }
+.hv__nav button::before, .hv__nav button i { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; }
+.hv__nav button::before { background: rgba(236,231,222,.18); }
+.hv__nav button i { background: var(--bone); transform-origin: left; transform: scaleX(0); }
+.hv__nav button[aria-selected="true"] i { animation: hvBar var(--hv-t, 5.5s) linear forwards; }
+.hv__show.pausa .hv__nav button[aria-selected="true"] i { animation-play-state: paused; }
+@keyframes hvBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.hv__copy { margin-top: clamp(28px, 4svh, 48px); opacity: 0; animation: hvIn 1.2s .15s var(--ease-out) forwards; }
+.hv__title { margin: 0; font-size: clamp(34px, 3.6vw, 58px); font-weight: 500; line-height: 1.05; letter-spacing: -.04em; color: var(--bone); }
+.hv__title .it { color: var(--bone); letter-spacing: -.02em; }
+.hv__lead { margin: 16px auto 0; max-width: 46ch; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.55; color: var(--muted); }
+.hv__cta { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 28px; }
+.hv__link { font-size: 15px; color: var(--bone-2); padding-bottom: 2px; border-bottom: 1px solid var(--line-2); transition: color .3s, border-color .3s; }
+.hv__link:hover { color: var(--bone); border-color: var(--bone); }
+
+@media (max-width: 980px) {
+  .hero--vitrina { min-height: 100svh; padding: 92px 0 40px; }
+  .hv__frame { width: min(90vw, clamp(240px, calc(100svh - 400px), 540px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hv__img.is-in, .hv__img.vivo, .hv__img.fade, .hv__copy, .hv__info.swap > * { animation: none; opacity: 1; }
+  .hv__brillo { display: none; }
+  .hv__nav button[aria-selected="true"] i { animation: none; transform: scaleX(1); }
+}
+
+/* =====================================================================
+   CINTA SOBRIA (reemplaza la marquesina con código G en la portada)
+   ===================================================================== */
+.cinta { position: relative; overflow: hidden; padding: 20px 0; border-block: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.cinta__track { display: flex; width: max-content; animation: marq 70s linear infinite; }
+.cinta span { display: inline-flex; align-items: center; white-space: nowrap; font-size: clamp(13px, 1.05vw, 15px); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cinta span::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--gold); opacity: .7; margin: 0 clamp(22px, 2.6vw, 40px); }
+.cinta:hover .cinta__track { animation-play-state: paused; }
+.cinta + .sec { scroll-margin-top: 110px; }
+@media (max-width: 760px) { .cinta { padding: 16px 0; } .cinta__track { animation-duration: 55s; } }
+@media (prefers-reduced-motion: reduce) { .cinta__track { animation: none; } }
+
+/* sin barras: se cambia con las flechas, deslizando o con el teclado (el JS las sigue usando por dentro) */
+.hv__nav { display: none; }
