@@ -23,7 +23,7 @@ window.TIENDA = {
   razonSocial: "3Dimension Solutions SpA",
   whatsapp: "56999917833",          // sin +, sin espacios
   email: "info@3ds.cl",
-  instagram: "https://www.instagram.com/3ds.cl/",
+  instagram: "https://www.instagram.com/the_3dimension/",
   ciudad: "Santiago, Chile",
   plazoGeneral: "5 a 7 días hábiles", // plazo de fabricación por defecto
   envios: "Envíos a todo Chile · Retiro coordinado en Santiago",
