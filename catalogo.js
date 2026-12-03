@@ -61,6 +61,7 @@ window.COLORES = {
 window.CATEGORIAS = [
   { id: "esculturas", nombre: "Esculturas", bajada: "Maceteros y lapiceros de autor" },
   { id: "trofeos", nombre: "Trofeos 3DS", bajada: "Línea PRO y Línea Raqueta: 10 deportes" },
+  { id: "tapas", nombre: "Tapas de válvula", bajada: "Para tu bici: 32 diseños, $4.990 el par" },
   { id: "mapas", nombre: "Mapas en relieve", bajada: "Topografía real, impresa capa a capa" },
   { id: "tecnico", nombre: "Instrumental técnico", bajada: "Para terreno, laboratorio y aula" },
   { id: "a-pedido", nombre: "A pedido", bajada: "Trofeos, corporativo y diseño a medida" },
@@ -495,3 +496,46 @@ window.PRODUCTOS = [
     descripcion: "Modelado 3D profesional desde un boceto, una foto o una pieza rota. Trofeos, mascotas, logos, prototipos y repuestos.",
   },
 ];
+
+/* ---------- Tapas de válvula (bici): se venden por PAR, una por rueda ----------
+   Fotos: herramientas/render_tapas.py (Blender) + herramientas/tapas_valvula.py (WebP).
+   Cada diseño es una foto de la galería (foto: N) y una miniatura del selector (mini). */
+const VALVULA = {
+  nombre: "Válvula",
+  valores: [
+    { txt: "Schrader · la de auto (urbana, MTB)" },
+    { txt: "Presta · la fina (ruta, gravel)" },
+  ],
+};
+const SPECS_TAPAS = { Contenido: "2 tapas (un par)", Material: "PETG multicolor", Medida: "11 a 15 mm de ancho", Rosca: "Schrader o Presta, a mano" };
+function tapas(id, grupo, nombre, resumen, descripcion, disenos, extra) {
+  return Object.assign({
+    id, nombre: `Tapas de válvula · ${nombre}`, categoria: "tapas", precio: 4990, unidad: "el par", etiqueta: "Nuevo",
+    fotos: [`tapas-valvula/portada-${grupo}`, ...disenos.map(([s]) => `tapas-valvula/${s}`)],
+    resumen, descripcion: descripcion + " Se venden por par: una tapa para cada rueda. ¿Quieres dos diseños distintos? Agrega cada par al pedido o escríbenos.",
+    specs: SPECS_TAPAS,
+    opciones: [
+      { nombre: "Diseño", tipo: "foto", valores: disenos.map(([s, txt], i) => ({ txt, foto: i + 1, mini: `tapas-valvula/mini/${s}` })) },
+      VALVULA,
+    ],
+  }, extra);
+}
+window.PRODUCTOS.push(
+  tapas("tapas-comida", "comida", "Comida",
+    "Completo, palta, mote con huesillo y 8 antojos más para las ruedas de tu bici.",
+    "Once antojos en miniatura que se atornillan en la válvula de tu bici: del completo italiano al mote con huesillo. Impresas en multicolor, con la rosca real de la válvula para que no se suelten.",
+    [["completo", "Completo italiano"], ["palta", "Palta"], ["mote", "Mote con huesillo"], ["frutilla", "Frutilla"], ["choclo", "Choclo"], ["cono_helado", "Cono de helado"], ["banana", "Banana"], ["pina", "Piña"], ["dona", "Dona"], ["maki", "Maki"], ["lata", "Lata de bebida"]],
+    { destacado: true }),
+  tapas("tapas-deportes", "deportes", "Deportes y juegos",
+    "Fútbol, básquetbol, tenis, golf, bola 8, dado y caballo de ajedrez.",
+    "Para la bici del que no para: pelotas de fútbol, básquetbol, tenis y golf (con su tee), la bola 8, un dado y el caballo de ajedrez. Impresas en multicolor, con la rosca real de la válvula.",
+    [["futbol", "Fútbol"], ["basquet", "Básquetbol"], ["tenis", "Tenis"], ["golf", "Golf"], ["bola8", "Bola 8"], ["dado", "Dado"], ["caballo", "Caballo de ajedrez"]]),
+  tapas("tapas-personajes", "personajes", "Personajes",
+    "Gato, calavera, moai, robot, ojo y más caras para tu bici.",
+    "Caras con actitud para tus ruedas: gato, calavera, moai, robot, ojo, cerebro, calabaza y bomba de caricatura. Impresas en multicolor, con la rosca real de la válvula.",
+    [["gato", "Gato"], ["calavera", "Calavera"], ["moai", "Moai"], ["robot", "Robot"], ["ojo", "Ojo"], ["cerebro", "Cerebro"], ["calabaza", "Calabaza"], ["bomba", "Bomba"]]),
+  tapas("tapas-objetos", "objetos", "Objetos y naturaleza",
+    "Gema, cono de tránsito, pila AA, tuerca, hongo y bellota.",
+    "Objetos en miniatura que nadie espera ver en una rueda: una gema facetada, un cono de tránsito, una pila AA, una tuerca con su perno, un hongo y una bellota. Impresas en multicolor, con la rosca real de la válvula.",
+    [["gema", "Gema"], ["cono_transito", "Cono de tránsito"], ["pila", "Pila AA"], ["tuerca", "Tuerca y perno"], ["hongo", "Hongo"], ["bellota", "Bellota"]]),
+);

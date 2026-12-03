@@ -400,6 +400,7 @@
     document.head.appendChild(ld);
 
     const fotos = p.fotos || [];
+    const selector = (p.opciones || []).some(o => o.tipo === "foto"); // diseños con miniatura: la galería sigue al diseño elegido
     // "Más en <categoría>": la misma línea a la vista, sin bajar (la pieza actual va primero y marcada)
     function hermanos(p, cat) {
       const sib = P.filter(x => x.categoria === p.categoria && !x.enlace);
@@ -407,7 +408,7 @@
       // orden fijo del catálogo (sirve como selector); si la pieza actual quedaría oculta, pasa al frente
       const MAX = 6, extra = sib.length - MAX, vis = extra > 0 ? MAX - 1 : MAX;
       const orden = sib.indexOf(p) < vis ? sib : [p, ...sib.filter(x => x.id !== p.id)];
-      const corto = x => esc(x.nombre.split(" · ")[0]);
+      const corto = x => { const [a, b] = x.nombre.split(" · "); return esc(b && a === cat?.nombre ? b : a); }; // "Tapas de válvula · Comida" -> "Comida"
       return `<div class="sib"><div class="sib__label">Más en ${esc(cat?.nombre)}</div><div class="sib__row">${orden.slice(0, extra > 0 ? MAX - 1 : MAX).map(x => `
         <a class="sib__it" href="${BASE}producto.html?id=${x.id}"${x.id === p.id ? ' aria-current="page"' : ""} title="${esc(x.nombre)}">
           <span class="sib__img">${x.fotos ? `<img src="${foto(x.fotos[0], 1)}" alt="" loading="lazy">` : `<span class="arte">${arte(x.arte)}</span>`}</span><span class="sib__name">${corto(x)}</span></a>`).join("")}
@@ -419,9 +420,9 @@
         <div class="gallery">
           <div class="gallery__stage" id="stage">
             ${fotos.length ? fotos.map((f, i) => `<img src="${foto(f)}" alt="${esc(p.nombre)} — vista ${i + 1}" class="${i === 0 ? "on" : ""}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="1400" height="1400" draggable="false">`).join("") : `<div class="arte">${arte(p.arte)}</div>`}
-            ${fotos.length > 1 ? `<div class="gallery__hint">${I.rotate} Arrastra para girar</div>` : ""}
+            ${fotos.length > 1 ? `<div class="gallery__hint">${I.rotate} ${selector ? "Desliza para ver los diseños" : "Arrastra para girar"}</div>` : ""}
           </div>
-          ${fotos.length > 1 ? `<div class="thumbs">${fotos.map((f, i) => `<button aria-label="Vista ${i + 1}" aria-current="${i === 0}" data-i="${i}"><img src="${foto(f, 1)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+          ${fotos.length > 1 && !selector ? `<div class="thumbs">${fotos.map((f, i) => `<button aria-label="Vista ${i + 1}" aria-current="${i === 0}" data-i="${i}"><img src="${foto(f, 1)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
           ${hermanos(p, cat)}
         </div>
         <div class="pdp__info">
@@ -429,12 +430,14 @@
           <h1>${esc(p.nombre)}</h1>
           <div class="pdp__price">${p.precio == null
             ? `<b id="pp">A cotizar</b><small>según tu proyecto</small>`
-            : `<b id="pp">${clp(p.cotizar ? p.precio : precio(p, sel))}</b><small>${p.cotizar ? `desde · ${p.unidad || ""}` : "IVA incluido"}</small>`}</div>
+            : `<b id="pp">${clp(p.cotizar ? p.precio : precio(p, sel))}</b><small>${p.cotizar ? `desde · ${p.unidad || ""}` : `${p.unidad ? `${esc(p.unidad)} · ` : ""}IVA incluido`}</small>`}</div>
           <p class="pdp__sum">${esc(p.resumen)}</p>
           <div id="opts">${(p.opciones || []).map((o, i) => `
             <div class="opt" data-o="${i}"><div class="opt__label">${esc(o.nombre)} <b data-ol>${esc(o.valores[0].txt)}</b></div>
-              <div class="opt__vals">${o.valores.map((v, j) => o.tipo === "color"
+              <div class="opt__vals${o.tipo === "foto" ? " opt__vals--foto" : ""}">${o.valores.map((v, j) => o.tipo === "color"
                 ? `<button class="swatch" aria-pressed="${j === 0}" data-v="${j}" aria-label="${esc(v.txt)}" title="${esc(v.txt)}"><i style="background:${v.hex}"></i></button>`
+                : o.tipo === "foto"
+                ? `<button class="mini" aria-pressed="${j === 0}" data-v="${j}" aria-label="${esc(v.txt)}" title="${esc(v.txt)}"><img src="${foto(v.mini)}" alt="" loading="lazy" width="240" height="240"></button>`
                 : `<button class="chip" aria-pressed="${j === 0}" data-v="${j}">${esc(v.txt)}${v.suma ? ` <small>+${clp(v.suma)}</small>` : ""}</button>`).join("")}</div>
               ${o.valores.some(v => v.pideTexto) ? `<input type="text" maxlength="40" placeholder="Escribe el nombre o frase (máx. 40)" data-texto hidden>` : ""}
             </div>`).join("")}</div>
